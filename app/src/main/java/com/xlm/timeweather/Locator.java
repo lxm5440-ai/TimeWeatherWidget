@@ -5,8 +5,6 @@ import android.content.pm.PackageManager;
 import android.location.*;
 import android.net.*;
 import android.os.*;
-import com.google.android.gms.location.*;
-import com.google.android.gms.tasks.CancellationTokenSource;
 import org.json.JSONObject;
 import java.io.*;
 import java.net.*;
@@ -17,7 +15,7 @@ import java.util.concurrent.atomic.*;
 /**
  * 融合定位：学天气类 App 的标准做法——
  * 1) 缓存秒开：所有 provider 的 lastKnown + 本地缓存按「精度+年龄」评分，先显示；
- * 2) 并行竞速：GMS 融合定位(WiFi/基站/GPS/传感器) + 系统 fused/network/gps 同时请求，
+ * 2) 并行竞速：系统 fused/network/gps/passive 融合定位(WiFi/基站/GPS) 同时请求，
  *    不再首个回调就停，而是收集候选、评分，够准就提前结束；
  * 3) IP 兜底：4 秒还没像样结果且不在 VPN 下时用 IP 城市级定位(临时的，不覆盖真实定位缓存)；
  * 4) 逆地理：坐标->地名走系统 Geocoder，失败走 BigDataCloud 免 key 接口，地名按坐标缓存。
@@ -154,36 +152,14 @@ public class Locator{
   }
   if(!hasPerm(c)){finish(c,cb,main,best,done,cleanups,start,"未授权定位");return;}
 
-  // 2a) GMS 融合定位：WiFi/基站/GPS/传感器融合，室内靠 WiFi 也能定
-  try{
-   FusedLocationProviderClient fused=LocationServices.getFusedLocationProviderClient(c);
-   fused.getLastLocation().addOnSuccessListener(l->consider.accept(fromLoc(l,"融合缓存")));
-   CancellationTokenSource cts=new CancellationTokenSource();
-   cleanups.add(cts::cancel);
-   CurrentLocationRequest req=new CurrentLocationRequest.Builder()
-     .setPriority(Priority.PRIORITY_HIGH_ACCURACY)
-     .setMaxUpdateAgeMillis(30000)
-     .setDurationMillis(12000)
-     .build();
-   fused.getCurrentLocation(req,cts.getToken())
-     .addOnSuccessListener(l->consider.accept(fromLoc(l,"融合定位")));
-   // 持续更新一小段时间，拿逐步变准的结果
-   com.google.android.gms.location.LocationRequest lr=new com.google.android.gms.location.LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY,1000)
-     .setMaxUpdates(8).setDurationMillis(12000).build();
-   LocationCallback lcb=new LocationCallback(){
-    public void onLocationResult(LocationResult res){if(res!=null)consider.accept(fromLoc(res.getLastLocation(),"融合定位"));}
-   };
-   fused.requestLocationUpdates(lr,lcb,Looper.getMainLooper());
-   cleanups.add(()->{try{fused.removeLocationUpdates(lcb);}catch(Exception ignored){}});
-  }catch(Exception ignored){}
-
-  // 2b) 系统 provider 并行：fused(API31+)/network(WiFi+基站)/gps，GMS 不可用时靠它
+  // 2) 系统融合 provider 并行竞速：fused(API31+,WiFi/基站/GPS融合)/network(WiFi+基站)/gps/passive
   try{
    LocationManager lm=(LocationManager)c.getSystemService(Context.LOCATION_SERVICE);
    List<String> provs=new ArrayList<>();
    if(Build.VERSION.SDK_INT>=31)provs.add(LocationManager.FUSED_PROVIDER);
    provs.add(LocationManager.NETWORK_PROVIDER);
    provs.add(LocationManager.GPS_PROVIDER);
+   provs.add(LocationManager.PASSIVE_PROVIDER);
    android.location.LocationListener ll=new android.location.LocationListener(){
     public void onLocationChanged(Location l){consider.accept(fromLoc(l,"系统定位"));}
     public void onProviderDisabled(String p){}
