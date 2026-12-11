@@ -6,4 +6,4 @@ android{
  buildTypes{release{signingConfig signingConfigs.debug;minifyEnabled false}}
  compileOptions{sourceCompatibility JavaVersion.VERSION_17;targetCompatibility JavaVersion.VERSION_17}
 }
-dependencies{implementation 'com.google.android.gms:play-services-location:21.0.1'}
+dependencies{implementation 'com.google.android.gms:play-services-location:21.2.0'}
