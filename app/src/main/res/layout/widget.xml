@@ -12,10 +12,4 @@
    <TextView android:id="@+id/desc" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="13sp" android:textColor="#E8EEF5" android:text="刷新中"/>
   </LinearLayout>
  </LinearLayout>
- <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="8dp" android:layout_marginBottom="6dp" android:background="#44FFFFFF"/>
- <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-  <TextView android:id="@+id/day1" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:textSize="13sp" android:textColor="#FFFFFF" android:text="--"/>
-  <TextView android:id="@+id/day2" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:gravity="center" android:textSize="13sp" android:textColor="#FFFFFF" android:text="--"/>
-  <TextView android:id="@+id/day3" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:gravity="end" android:textSize="13sp" android:textColor="#FFFFFF" android:text="--"/>
- </LinearLayout>
 </LinearLayout>

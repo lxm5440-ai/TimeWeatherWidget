@@ -21,7 +21,7 @@ public class WeatherWidget extends AppWidgetProvider{
   final PendingResult pr=goAsync();
   new Thread(()->{
    String city=DEF_CITY,icon="☁️",temp="--°",desc="刷新中";
-   String[] days={"--","--","--"};
+   
    try{
     SharedPreferences p=c.getSharedPreferences("w",0);
     String manual=p.getString("manual","");
@@ -33,19 +33,15 @@ public class WeatherWidget extends AppWidgetProvider{
      if(loc!=null){lat=loc.getLatitude();lon=loc.getLongitude();String cn=cityName(c,lat,lon);if(cn.length()>0)city=cn;}
     }
     if(lat==0&&lon==0){lat=DEF_LAT;lon=DEF_LON;city=DEF_CITY;}
-    String url="https://api.open-meteo.com/v1/forecast?latitude="+lat+"&longitude="+lon+"&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=4&timezone=Asia%2FShanghai";
+    String url="https://api.open-meteo.com/v1/forecast?latitude="+lat+"&longitude="+lon+"&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=Asia%2FShanghai";
     JSONObject o=new JSONObject(get(url));
     JSONObject cur=o.getJSONObject("current");
     int t=(int)Math.round(cur.getDouble("temperature_2m"));int code=cur.getInt("weather_code");
     JSONObject d=o.getJSONObject("daily");
-    JSONArray times=d.getJSONArray("time"),codes=d.getJSONArray("weather_code"),maxs=d.getJSONArray("temperature_2m_max"),mins=d.getJSONArray("temperature_2m_min");
+    JSONArray maxs=d.getJSONArray("temperature_2m_max"),mins=d.getJSONArray("temperature_2m_min");
     int lo=(int)Math.round(mins.getDouble(0)),hi=(int)Math.round(maxs.getDouble(0));
     icon=icon(code);desc=desc(code);temp=t+"°  "+lo+"°/"+hi+"°";
-    for(int i=1;i<4&&i<times.length();i++){
-     String ds=times.getString(i).substring(5).replace("-","/");
-     days[i-1]=icon(codes.getInt(i))+" "+ds+"\n"+(int)Math.round(mins.getDouble(i))+"°/"+(int)Math.round(maxs.getDouble(i))+"°";
-    }
-    p.edit().putString("city",city).putFloat("lat",(float)lat).putFloat("lon",(float)lon).apply();
+        p.edit().putString("city",city).putFloat("lat",(float)lat).putFloat("lon",(float)lon).apply();
    }catch(Exception e){desc="点我刷新";}
    String date=new SimpleDateFormat("M/d  EEEE",Locale.CHINA).format(new Date())+"  "+lunar();
    for(int id:ids){RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.widget);
@@ -54,7 +50,7 @@ public class WeatherWidget extends AppWidgetProvider{
     v.setTextViewText(R.id.icon,icon);
     v.setTextViewText(R.id.temp,temp);
     v.setTextViewText(R.id.desc,desc);
-    v.setTextViewText(R.id.day1,days[0]);v.setTextViewText(R.id.day2,days[1]);v.setTextViewText(R.id.day3,days[2]);
+    
     Intent ri=new Intent(c,WeatherWidget.class);ri.setAction("com.xlm.timeweather.REFRESH");
     v.setOnClickPendingIntent(R.id.root,PendingIntent.getBroadcast(c,id,ri,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
     m.updateAppWidget(id,v);}
