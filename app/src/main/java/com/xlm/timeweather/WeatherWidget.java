@@ -29,12 +29,19 @@ public class WeatherWidget extends AppWidgetProvider{
     city=p.getString("loc_city",DEF_CITY);
     if(manual.length()>0){source="手动";double[] g=geocode(manual);if(g!=null){lat=g[0];lon=g[1];city=manual;}else{lat=DEF_LAT;lon=DEF_LON;city=manual;}}
     else{
-     Location loc=lastLocation(c);
-     if(loc!=null){source="定位";lat=loc.getLatitude();lon=loc.getLongitude();String cn=cityName(c,lat,lon);if(cn.length()>0)city=cn;
-       p.edit().putString("source","located").putFloat("loc_lat",(float)lat).putFloat("loc_lon",(float)lon).putString("loc_city",city).apply();}
-     else if("located".equals(p.getString("source",""))&&p.getFloat("loc_lat",0)!=0){
-       source="上次定位";lat=p.getFloat("loc_lat",0);lon=p.getFloat("loc_lon",0);city=p.getString("loc_city",city);}
-     else{source="默认";lat=DEF_LAT;lon=DEF_LON;city=DEF_CITY;}
+     // 融合缓存评分(精度+年龄)，不再只取最新；无缓存且非VPN时IP城市兜底
+     Locator.Result loc=Locator.bestCached(c);
+     if(loc!=null&&loc.ageMs()<24*3600*1000){
+       source=loc.ageMs()<3600*1000?"定位":"旧定位";
+       lat=loc.lat;lon=loc.lon;
+       String cn=loc.cityHint.length()>0?loc.cityHint:cityName(c,lat,lon);
+       if(cn.length()>0)city=cn;
+       Locator.save(c,loc,city);
+     }else{
+       Locator.Result ip=Locator.ipLocate(c);
+       if(ip!=null){source="IP定位";lat=ip.lat;lon=ip.lon;city=ip.cityHint.length()>0?ip.cityHint:cityName(c,lat,lon);}
+       else{source="默认";lat=DEF_LAT;lon=DEF_LON;city=DEF_CITY;}
+     }
     }
     String url="https://api.open-meteo.com/v1/forecast?latitude="+lat+"&longitude="+lon+"&current=temperature_2m,weather_code&timezone=Asia%2FShanghai";
     JSONObject o=new JSONObject(get(url));
@@ -66,14 +73,7 @@ public class WeatherWidget extends AppWidgetProvider{
    return (leap?"闰":"")+months[Math.max(0,Math.min(11,mo))]+days[Math.max(0,Math.min(29,da-1))];
   }catch(Exception e){return "";}
  }
- static Location lastLocation(Context c){
-  if(c.checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION)!=PackageManager.PERMISSION_GRANTED
-   &&c.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED)return null;
-  LocationManager lm=(LocationManager)c.getSystemService(Context.LOCATION_SERVICE);Location best=null;
-  for(String prov:lm.getAllProviders()){try{Location l=lm.getLastKnownLocation(prov);if(l!=null&&(best==null||l.getTime()>best.getTime()))best=l;}catch(Exception ignored){}}
-  return best;
- }
- static String cityName(Context c,double lat,double lon){try{List<Address> a=new Geocoder(c,Locale.CHINA).getFromLocation(lat,lon,1);if(a!=null&&!a.isEmpty()){Address x=a.get(0);String s=x.getSubLocality();if(s==null)s=x.getLocality();if(s==null)s=x.getSubAdminArea();if(s==null)s=x.getAdminArea();return s==null?"":s;}}catch(Exception ignored){}return "";}
+ static String cityName(Context c,double lat,double lon){return Locator.cityName(c,lat,lon);}
  static double[] geocode(String name){try{String n=name.replaceAll("[市区县]$","");String u="https://geocoding-api.open-meteo.com/v1/search?name="+URLEncoder.encode(n,"UTF-8")+"&count=1&language=zh&format=json";JSONObject o=new JSONObject(get(u));if(o.has("results")){JSONObject r=o.getJSONArray("results").getJSONObject(0);return new double[]{r.getDouble("latitude"),r.getDouble("longitude")};}}catch(Exception ignored){}return null;}
  static String get(String u)throws Exception{HttpURLConnection h=(HttpURLConnection)new URL(u).openConnection();h.setConnectTimeout(8000);h.setReadTimeout(8000);h.setRequestProperty("User-Agent","TimeWeatherWidget/1.1");BufferedReader r=new BufferedReader(new InputStreamReader(h.getInputStream(),"UTF-8"));StringBuilder s=new StringBuilder();String l;while((l=r.readLine())!=null)s.append(l);return s.toString();}
  static String desc(int c){if(c==0)return "晴";if(c<=2)return "多云";if(c==3)return "阴";if(c==45||c==48)return "雾";if(c>=51&&c<=57)return "毛毛雨";if(c>=61&&c<=67)return "雨";if(c>=71&&c<=77)return "雪";if(c>=80&&c<=82)return "阵雨";if(c>=85&&c<=86)return "阵雪";if(c>=95)return "雷雨";return "天气";}
