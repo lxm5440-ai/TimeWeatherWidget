@@ -21,7 +21,7 @@ public class MainActivity extends Activity{
     try{startActivity(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS));}catch(Exception ignored){}
   });root.addView(set);
   TextView tip=new TextView(this);
-  tip.setText("\n定位小贴士：开着 WiFi(不用连上)定位快很多；系统定位里开「WiFi扫描/蓝牙扫描」和「定位精确度」；室内靠 WiFi/基站，室外 GPS 更准。");
+  tip.setText("\n定位小贴士：开着 WiFi(不用连上)定位快很多；系统定位里开「WiFi扫描/蓝牙扫描」和「定位精确度」；室内靠 WiFi/基站，室外 GPS 更准。\n开着 Clash 时 IP 定位可能被节点带偏，程序会自动作废外地结果；城市基本不变的话，直接手动填城市最稳，不用关 Clash。");
   tip.setTextSize(14);root.addView(tip);
   setContentView(root);
   if(hasPerm())locate();
@@ -42,7 +42,7 @@ public class MainActivity extends Activity{
    new Thread(()->{
     String city=r.cityHint.length()>0?r.cityHint:Locator.cityName(this,r.lat,r.lon);
     boolean ip=r.source.startsWith("IP");
-    if(!ip)Locator.save(this,r,city);
+    if(ip)Locator.saveIp(this,r,city);else Locator.save(this,r,city);
     runOnUiThread(()->{
      status.setText("\n"+(city.length()>0?city:"已获取坐标")+"\n"+note+(done?"\n小组件已刷新。":"")+"\n");
      WeatherWidget.refreshAll(this);

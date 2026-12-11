@@ -32,14 +32,15 @@ public class WeatherWidget extends AppWidgetProvider{
      // 融合缓存评分(精度+年龄)，不再只取最新；无缓存且非VPN时IP城市兜底
      Locator.Result loc=Locator.bestCached(c);
      if(loc!=null&&loc.ageMs()<24*3600*1000){
-       source=loc.ageMs()<3600*1000?"定位":"旧定位";
+       boolean ipCache=loc.source.startsWith("IP");
+       source=ipCache?"IP定位":(loc.ageMs()<3600*1000?"定位":"旧定位");
        lat=loc.lat;lon=loc.lon;
        String cn=loc.cityHint.length()>0?loc.cityHint:cityName(c,lat,lon);
        if(cn.length()>0)city=cn;
-       Locator.save(c,loc,city);
+       if(ipCache)Locator.saveIp(c,loc,city);else Locator.save(c,loc,city);
      }else{
        Locator.Result ip=Locator.ipLocate(c);
-       if(ip!=null){source="IP定位";lat=ip.lat;lon=ip.lon;city=ip.cityHint.length()>0?ip.cityHint:cityName(c,lat,lon);}
+       if(ip!=null){source="IP定位";lat=ip.lat;lon=ip.lon;city=ip.cityHint.length()>0?ip.cityHint:cityName(c,lat,lon);Locator.saveIp(c,ip,city);}
        else{source="默认";lat=DEF_LAT;lon=DEF_LON;city=DEF_CITY;}
      }
     }

@@ -62,6 +62,19 @@ public class Locator{
    }catch(Exception ignored){}
   }
   SharedPreferences p=c.getSharedPreferences("w",0);
+  // IP 定位缓存(24h内)也算候选：Clash 开着时 IP 兜底会被拒，
+  // 没有这层缓存，小组件每次刷新都会掉回默认城市。
+  if(best==null&&p.getLong("ip_time",0)>0
+      &&System.currentTimeMillis()-p.getLong("ip_time",0)<24*3600*1000L){
+   try{
+    double la=Double.parseDouble(p.getString("ip_lat_s","0")),lo=Double.parseDouble(p.getString("ip_lon_s","0"));
+    if(la!=0&&lo!=0){
+     Result r=new Result(la,lo,20000,p.getLong("ip_time",0),"IP定位·缓存");
+     r.cityHint=p.getString("ip_city","");
+     best=r;
+    }
+   }catch(Exception ignored){}
+  }
   if("located".equals(p.getString("source",""))){
    try{
     double la=Double.parseDouble(p.getString("loc_lat_s","0")),lo=Double.parseDouble(p.getString("loc_lon_s","0"));
@@ -95,19 +108,30 @@ public class Locator{
   }catch(Exception e){return false;}
  }
 
- /** IP 城市级定位(同步，须在子线程)。VPN 下出口在外地，直接放弃，免得定到新加坡。 */
+ /** 保存 IP 定位结果作兜底缓存(与真实定位分开存，不冒充真实定位)。 */
+ public static void saveIp(Context c,Result r,String city){
+  SharedPreferences.Editor e=c.getSharedPreferences("w",0).edit()
+   .putString("ip_lat_s",String.valueOf(r.lat)).putString("ip_lon_s",String.valueOf(r.lon))
+   .putLong("ip_time",r.time);
+  if(city!=null&&city.length()>0)e.putString("ip_city",city);
+  e.apply();
+ }
+
+ /** IP 城市级定位(同步，须在子线程)。
+  *  Clash 规则模式下国内请求可能直连、国外请求走节点，所以不再见 VPN 就放弃，
+  *  而是查完看出口国家：不是 CN 说明走了代理节点(如新加坡)，结果作废；
+  *  是 CN 说明直连，结果可信。 */
  public static Result ipLocate(Context c){
-  if(onVpn(c))return null;
   try{
-   JSONObject o=new JSONObject(http("http://ip-api.com/json/?lang=zh-CN&fields=status,city,regionName,lat,lon",3500));
-   if("success".equals(o.optString("status"))){
+   JSONObject o=new JSONObject(http("http://ip-api.com/json/?lang=zh-CN&fields=status,countryCode,city,regionName,lat,lon",3500));
+   if("success".equals(o.optString("status"))&&"CN".equals(o.optString("countryCode"))){
     Result r=new Result(o.getDouble("lat"),o.getDouble("lon"),20000,System.currentTimeMillis(),"IP定位");
     r.cityHint=o.optString("city");return r;
    }
   }catch(Exception ignored){}
   try{
    JSONObject o=new JSONObject(http("https://ipwho.is/?lang=zh",3500));
-   if(o.optBoolean("success")){
+   if(o.optBoolean("success")&&"CN".equals(o.optString("country_code"))){
     Result r=new Result(o.getDouble("latitude"),o.getDouble("longitude"),20000,System.currentTimeMillis(),"IP定位");
     r.cityHint=o.optString("city");return r;
    }
