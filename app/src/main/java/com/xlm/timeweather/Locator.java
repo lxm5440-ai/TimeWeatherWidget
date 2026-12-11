@@ -1,4 +1,5 @@
 package com.xlm.timeweather;
+import android.annotation.SuppressLint;
 import android.content.*;
 import android.content.pm.PackageManager;
 import android.location.*;
@@ -51,6 +52,7 @@ public class Locator{
  }
 
  /** 同步取最佳缓存：各 provider lastKnown 与本地保存的定位一起评分，不再只看最新 */
+ @SuppressLint("MissingPermission")
  public static Result bestCached(Context c){
   Result best=null;
   if(hasPerm(c)){
@@ -116,6 +118,7 @@ public class Locator{
  }
 
  /** 完整定位流程(前台调用)：缓存秒开 -> 融合竞速 -> IP 兜底。回调可能多次，最后一次 done=true。 */
+ @SuppressLint("MissingPermission")
  public static void locate(final Context ctx,final Cb cb){
   final Context c=ctx.getApplicationContext();
   final Handler main=new Handler(Looper.getMainLooper());

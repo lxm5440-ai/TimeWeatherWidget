@@ -28,7 +28,7 @@ public class MainActivity extends Activity{
  }
  void locate(){
   LocationManager lm=(LocationManager)getSystemService(LOCATION_SERVICE);
-  if(lm!=null&&!lm.isLocationEnabled()){
+  if(lm!=null&&android.os.Build.VERSION.SDK_INT>=28&&!lm.isLocationEnabled()){
    status.setText("\n系统定位总开关没开！点下面「打开定位设置」打开它，再回来定位。\n");
    return;
   }
