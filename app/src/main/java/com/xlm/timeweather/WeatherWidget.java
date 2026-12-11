@@ -33,14 +33,11 @@ public class WeatherWidget extends AppWidgetProvider{
      if(loc!=null){lat=loc.getLatitude();lon=loc.getLongitude();String cn=cityName(c,lat,lon);if(cn.length()>0)city=cn;}
     }
     if(lat==0&&lon==0){lat=DEF_LAT;lon=DEF_LON;city=DEF_CITY;}
-    String url="https://api.open-meteo.com/v1/forecast?latitude="+lat+"&longitude="+lon+"&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=Asia%2FShanghai";
+    String url="https://api.open-meteo.com/v1/forecast?latitude="+lat+"&longitude="+lon+"&current=temperature_2m,weather_code&timezone=Asia%2FShanghai";
     JSONObject o=new JSONObject(get(url));
     JSONObject cur=o.getJSONObject("current");
     int t=(int)Math.round(cur.getDouble("temperature_2m"));int code=cur.getInt("weather_code");
-    JSONObject d=o.getJSONObject("daily");
-    JSONArray maxs=d.getJSONArray("temperature_2m_max"),mins=d.getJSONArray("temperature_2m_min");
-    int lo=(int)Math.round(mins.getDouble(0)),hi=(int)Math.round(maxs.getDouble(0));
-    icon=icon(code);desc=desc(code);temp=t+"°  "+lo+"°/"+hi+"°";
+    icon=icon(code);temp=t+"°";
         p.edit().putString("city",city).putFloat("lat",(float)lat).putFloat("lon",(float)lon).apply();
    }catch(Exception e){desc="点我刷新";}
    String date=new SimpleDateFormat("M/d  EEEE",Locale.CHINA).format(new Date())+"  "+lunar();
@@ -49,7 +46,7 @@ public class WeatherWidget extends AppWidgetProvider{
     v.setTextViewText(R.id.city,"📍 "+city);
     v.setTextViewText(R.id.icon,icon);
     v.setTextViewText(R.id.temp,temp);
-    v.setTextViewText(R.id.desc,desc);
+    
     
     Intent ri=new Intent(c,WeatherWidget.class);ri.setAction("com.xlm.timeweather.REFRESH");
     v.setOnClickPendingIntent(R.id.root,PendingIntent.getBroadcast(c,id,ri,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
