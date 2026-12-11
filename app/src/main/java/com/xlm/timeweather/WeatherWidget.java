@@ -20,30 +20,33 @@ public class WeatherWidget extends AppWidgetProvider{
  private void refresh(Context c,AppWidgetManager m,int[] ids){
   final PendingResult pr=goAsync();
   new Thread(()->{
-   String city=DEF_CITY,icon="☁️",temp="--°",desc="刷新中";
+   String city=DEF_CITY,icon="☁️",temp="--°",desc="刷新中",source="默认";
    
    try{
     SharedPreferences p=c.getSharedPreferences("w",0);
     String manual=p.getString("manual","");
     double lat=p.getFloat("lat",0),lon=p.getFloat("lon",0);
-    city=p.getString("city",DEF_CITY);
-    if(manual.length()>0){double[] g=geocode(manual);if(g!=null){lat=g[0];lon=g[1];city=manual;}}
+    city=p.getString("loc_city",DEF_CITY);
+    if(manual.length()>0){source="手动";double[] g=geocode(manual);if(g!=null){lat=g[0];lon=g[1];city=manual;}else{lat=DEF_LAT;lon=DEF_LON;city=manual;}}
     else{
      Location loc=lastLocation(c);
-     if(loc!=null){lat=loc.getLatitude();lon=loc.getLongitude();String cn=cityName(c,lat,lon);if(cn.length()>0)city=cn;}
+     if(loc!=null){source="定位";lat=loc.getLatitude();lon=loc.getLongitude();String cn=cityName(c,lat,lon);if(cn.length()>0)city=cn;
+       p.edit().putString("source","located").putFloat("loc_lat",(float)lat).putFloat("loc_lon",(float)lon).putString("loc_city",city).apply();}
+     else if("located".equals(p.getString("source",""))&&p.getFloat("loc_lat",0)!=0){
+       source="上次定位";lat=p.getFloat("loc_lat",0);lon=p.getFloat("loc_lon",0);city=p.getString("loc_city",city);}
+     else{source="默认";lat=DEF_LAT;lon=DEF_LON;city=DEF_CITY;}
     }
-    if(lat==0&&lon==0){lat=DEF_LAT;lon=DEF_LON;city=DEF_CITY;}
     String url="https://api.open-meteo.com/v1/forecast?latitude="+lat+"&longitude="+lon+"&current=temperature_2m,weather_code&timezone=Asia%2FShanghai";
     JSONObject o=new JSONObject(get(url));
     JSONObject cur=o.getJSONObject("current");
     int t=(int)Math.round(cur.getDouble("temperature_2m"));int code=cur.getInt("weather_code");
     icon=icon(code);temp=t+"°";
-        p.edit().putString("city",city).putFloat("lat",(float)lat).putFloat("lon",(float)lon).apply();
    }catch(Exception e){desc="点我刷新";}
-   String date=new SimpleDateFormat("M/d  EEEE",Locale.CHINA).format(new Date())+"  "+lunar();
+   String date=new SimpleDateFormat("M/d  EEEE",Locale.CHINA).format(new Date());
    for(int id:ids){RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.widget);
     v.setTextViewText(R.id.date,date);
-    v.setTextViewText(R.id.city,"📍 "+city);
+    v.setTextViewText(R.id.lunar,lunar());
+    v.setTextViewText(R.id.city,source+" · "+city);
     v.setTextViewText(R.id.icon,icon);
     v.setTextViewText(R.id.temp,temp);
     

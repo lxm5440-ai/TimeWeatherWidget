@@ -1,14 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@drawable/bg" android:paddingLeft="18dp" android:paddingRight="18dp" android:paddingTop="12dp" android:paddingBottom="10dp">
- <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
-  <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
-   <TextClock android:layout_width="wrap_content" android:layout_height="wrap_content" android:format24Hour="HH:mm" android:format12Hour="HH:mm" android:textSize="62sp" android:fontFamily="sans-serif-light" android:textColor="#FFFFFF" android:includeFontPadding="false"/>
-   <TextView android:id="@+id/date" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="13sp" android:textColor="#E8EEF5"/>
-   <TextView android:id="@+id/city" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="13sp" android:textColor="#E8EEF5" android:text="📍 罗甸县"/>
-  </LinearLayout>
-  <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="end">
-   <TextView android:id="@+id/icon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="24sp" android:text="☁️"/>
-   <TextView android:id="@+id/temp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="20sp" android:textColor="#FFFFFF" android:text="--°"/>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:background="@drawable/bg" android:paddingLeft="20dp" android:paddingRight="20dp" android:paddingTop="14dp" android:paddingBottom="14dp" android:gravity="center_vertical">
+ <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
+  <TextClock android:layout_width="wrap_content" android:layout_height="wrap_content" android:format24Hour="HH:mm" android:format12Hour="HH:mm" android:textSize="76sp" android:fontFamily="sans-serif-light" android:textColor="#FFFFFF" android:includeFontPadding="false"/>
+  <TextView android:id="@+id/date" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:textSize="16sp" android:textColor="#DCE8F5" android:text="12/11 星期五"/>
+ </LinearLayout>
+ <View android:layout_width="1dp" android:layout_height="72dp" android:layout_marginLeft="10dp" android:layout_marginRight="16dp" android:background="#44FFFFFF"/>
+ <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="end">
+  <TextView android:id="@+id/lunar" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="15sp" android:textColor="#FFD9A0" android:text="冬月初三"/>
+  <TextView android:id="@+id/city" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textSize="15sp" android:textColor="#E8EEF5" android:text="默认 · 罗甸县"/>
+  <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:orientation="horizontal" android:gravity="center_vertical">
+   <TextView android:id="@+id/icon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="26sp" android:text="☁️"/>
+   <TextView android:id="@+id/temp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="4dp" android:textSize="30sp" android:fontFamily="sans-serif-light" android:textColor="#FFFFFF" android:text="--°"/>
   </LinearLayout>
  </LinearLayout>
 </LinearLayout>
